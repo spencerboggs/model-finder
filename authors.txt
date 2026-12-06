@@ -1,0 +1,8 @@
+# Authors to scan. One profile link per line; blank lines and # comments are ignored.
+#
+#   https://www.printables.com/@Prusa3D/models
+#   https://www.printables.com/@Prusa3D
+#   @Prusa3D
+#   printables:@Prusa3D
+#
+# Add as many as you like, then run:  python -m modelfinder authors

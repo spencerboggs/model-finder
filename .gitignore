@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local data and saved sessions
+data/
+auth/
+exports/
+*.db
+*.sqlite
+
+# Build output
+build/
+dist/
+
+# Release archives
+release/

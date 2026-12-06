@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Finder</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2.6 20.4 7v10L12 21.4 3.6 17V7L12 2.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M12 8.2 16.4 10.6v4.8L12 17.8 7.6 15.4v-4.8L12 8.2Z" fill="currentColor" opacity=".55"/>
+    </svg>
+    <span class="brand__name">Model<span>Finder</span></span>
+  </div>
+
+  <div class="search">
+    <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <input id="search" type="search" placeholder="Search titles, tags, authors…" autocomplete="off" spellcheck="false" aria-label="Search models">
+    <kbd class="search__kbd">/</kbd>
+  </div>
+
+  <div class="topbar__actions">
+    <button id="refresh" class="btn btn--ghost btn--square" type="button" title="Reload the app (refetches the library)" aria-label="Reload the app">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5V9H15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="run-command" class="btn" type="button" title="Run a fetch command (Ctrl K)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Fetch</span>
+      <kbd>⌘K</kbd>
+    </button>
+    <button class="btn btn--ghost" id="edit-authors" type="button" title="Edit authors.txt" aria-label="Edit authors.txt">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.2 20c0-3.4 3-5.8 6.8-5.8s6.8 2.4 6.8 5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+    <button class="btn btn--ghost btn--square" id="undo" type="button" title="Undo the last delete" aria-label="Undo the last delete" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5 4.5 11 9 15.5M4.5 11H14a5 5 0 1 1 0 10h-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="btn btn--ghost" id="clear-all" type="button" title="Delete all models" aria-label="Delete all models">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <a class="btn btn--ghost" id="export" href="/api/export/download" title="Download library.json" download>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 18h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+</header>
+
+<nav class="sites" id="sites" role="tablist" aria-label="Sites"></nav>
+
+<div class="filters" id="filters">
+  <div class="chips" id="license-chips" role="group" aria-label="Filter by license"></div>
+  <div class="filters__end">
+    <label class="sort">
+      <span class="sr-only">Search within</span>
+      <select id="scope" aria-label="Search and filter within">
+        <option value="all">All sites</option>
+      </select>
+    </label>
+    <label class="sort sort--select">
+      <span class="sr-only">Select all models by author or by my rating</span>
+      <select id="select-all" aria-label="Select all models by author or by my rating">
+        <option value="">Select by…</option>
+        <optgroup label="All models by author" id="select-authors"></optgroup>
+        <optgroup label="All models by my rating" id="select-ratings"></optgroup>
+      </select>
+    </label>
+    <button id="rated-only" class="toggle" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 2.5 5.2 5.5.8-4 3.9.9 5.6-4.9-2.7-4.9 2.7.9-5.6-4-3.9 5.5-.8L12 4Z" fill="currentColor"/></svg>
+      Rated
+    </button>
+    <label class="sort">
+      <span class="sr-only">Sort by</span>
+      <select id="sort">
+        <option value="latest-downloaded" selected>Latest downloaded</option>
+        <option value="relevance">Relevance</option>
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="title">Title A–Z</option>
+        <option value="downloads">Most downloaded</option>
+        <option value="likes">Most liked</option>
+        <option value="site-rating">Site rating</option>
+        <option value="my-rating">My rating</option>
+        <option value="recently-rated">Recently rated</option>
+      </select>
+    </label>
+    <label class="tile-size" title="Tile size">
+      <span class="sr-only">Tile size</span>
+      <svg class="tile-size__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4" fill="currentColor" opacity=".55"/></svg>
+      <input id="tile-size" type="range" min="75" max="160" step="5" value="100" aria-label="Tile size">
+      <span class="tile-size__value" id="tile-size-value">100%</span>
+    </label>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+</div>
+
+<main class="main">
+  <div class="grid" id="grid"></div>
+  <div class="sentinel" id="sentinel" aria-hidden="true"></div>
+  <div class="empty" id="empty" hidden>
+    <h2>No models yet</h2>
+    <p>Use <strong>Fetch models</strong> to search Printables, or add profile links to <code>authors.txt</code> and scan them.</p>
+    <button class="btn" type="button" id="empty-run">Fetch models</button>
+    <button class="btn btn--ghost" type="button" id="empty-authors">Scan authors.txt</button>
+  </div>
+</main>
+
+<!-- Background job preview -->
+<div class="jobbar" id="jobbar" hidden>
+  <div class="jobbar__row">
+    <span class="jobbar__spinner" id="jobbar-spinner" aria-hidden="true"></span>
+    <span class="jobbar__title" id="jobbar-title">Working…</span>
+    <button class="jobbar__close" id="jobbar-close" type="button" aria-label="Hide the job panel">×</button>
+  </div>
+  <pre class="jobbar__log" id="jobbar-log"></pre>
+</div>
+
+<!-- Bulk selection bar -->
+<div class="selbar" id="selbar" hidden>
+  <span class="selbar__count" id="selbar-count">0 selected</span>
+  <button class="btn btn--danger" type="button" id="selbar-delete">Delete selected</button>
+  <button class="btn btn--ghost" type="button" id="selbar-clear">Clear</button>
+</div>
+
+<!-- Fetch dialog -->
+<div class="overlay" id="palette" hidden>
+  <div class="panel palette" role="dialog" aria-modal="true" aria-labelledby="palette-title">
+    <h2 class="panel__title" id="palette-title">Fetch models</h2>
+
+    <form id="fetch-form" class="fetch">
+      <div class="fetch__limits">
+        <label class="fetch__label" for="fetch-site">Site</label>
+        <select id="fetch-site" class="fetch__select">
+          <option value="printables" selected>Printables</option>
+          <option value="cults3d">Cults3D</option>
+          <option value="sketchfab">Sketchfab</option>
+        </select>
+      </div>
+
+      <details class="fetch__paste" id="fetch-paste" open>
+        <summary class="fetch__summary">Paste a model link
+          <span class="fetch__optional">adds exactly that model</span></summary>
+        <div class="fetch__paste-body">
+          <div class="fetch__paste-row">
+            <input id="fetch-link" class="palette__input" type="text" spellcheck="false" autocomplete="off"
+                   placeholder="https://www.printables.com/model/1234-…">
+            <button class="btn" type="button" id="fetch-link-add">Add</button>
+          </div>
+          <span class="fetch__note">Printables, Cults3D or Sketchfab model pages - separate several with spaces.</span>
+        </div>
+      </details>
+
+      <details class="fetch__section" id="fetch-search" open>
+      <summary class="fetch__summary">Search
+        <span class="fetch__summary-note">title, author or a listing link</span></summary>
+      <div class="fetch__body">
+      <div id="fetch-printables">
+        <label class="fetch__label" for="fetch-query">Search</label>
+        <input id="fetch-query" class="palette__input" type="text" spellcheck="false" autocomplete="off"
+               placeholder="e.g. planter, benchy, vase - empty to browse what's popular">
+
+        <label class="fetch__label" for="fetch-author">Author <span class="fetch__optional">optional</span></label>
+        <input id="fetch-author" class="palette__input" type="text" spellcheck="false" autocomplete="off"
+               placeholder="@handle or https://www.printables.com/@handle/models">
+        <label class="check check--wide" id="fetch-list-row">
+          <input type="checkbox" id="fetch-list">
+          <span>Use every author in <code>authors.txt</code> (same filters)</span>
+        </label>
+      </div>
+
+      <div id="fetch-url-row" hidden>
+        <label class="fetch__label" for="fetch-url">Listing / category link</label>
+        <input id="fetch-url" class="palette__input" type="text" spellcheck="false" autocomplete="off"
+               placeholder="https://cults3d.com/en/search?category_ids%5B%5D=28&only_free=true&from=category">
+        <span class="fetch__note">Reads this page and the models on it in the Cults3D Chrome window.</span>
+      </div>
+      </div>
+      </details>
+
+      <details class="fetch__section" id="fetch-filters" open>
+      <summary class="fetch__summary">Filters
+        <span class="fetch__summary-note">tags, price, licenses</span></summary>
+      <div class="fetch__body">
+      <label class="fetch__label" for="fetch-tags">Tags <span class="fetch__optional">optional</span></label>
+      <input id="fetch-tags" class="palette__input" type="text" spellcheck="false" autocomplete="off"
+             placeholder="comma separated, e.g. planter, functional">
+      <div class="fetch__limits">
+        <label class="fetch__label" for="fetch-tag-mode">Match</label>
+        <select id="fetch-tag-mode" class="fetch__select">
+          <option value="any">any of the tags</option>
+          <option value="all">all of the tags</option>
+        </select>
+      </div>
+
+      <div class="fetch__limits" id="fetch-paid-row">
+        <label class="fetch__label" for="fetch-paid">Price</label>
+        <select id="fetch-paid" class="fetch__select">
+          <option value="any">any price</option>
+          <option value="free">free only</option>
+          <option value="paid">paid only</option>
+        </select>
+      </div>
+
+      <span class="fetch__label">Licenses</span>
+      <div class="fetch__licenses" id="fetch-licenses-cults" role="group" aria-label="Licenses to include" hidden>
+        <label class="check"><input type="checkbox" value="CULTS CU"><span>CULTS CU</span></label>
+        <label class="check"><input type="checkbox" value="CULTS CU-ND"><span>CULTS CU-ND</span></label>
+        <label class="check"><input type="checkbox" value="CC BY"><span>CC BY</span></label>
+        <label class="check"><input type="checkbox" value="CC BY-SA"><span>CC BY-SA</span></label>
+        <label class="check"><input type="checkbox" value="CC BY-ND"><span>CC BY-ND</span></label>
+        <label class="check"><input type="checkbox" value="CERN OHL"><span>CERN OHL</span></label>
+        <label class="check"><input type="checkbox" value="GNU GPL"><span>GNU GPL</span></label>
+        <label class="check"><input type="checkbox" value="GNU LGPL"><span>GNU LGPL</span></label>
+        <label class="check"><input type="checkbox" value="MIT"><span>MIT</span></label>
+      </div>
+      <div class="fetch__licenses" id="fetch-licenses-sketchfab" role="group" aria-label="Licenses to include" hidden>
+        <label class="check"><input type="checkbox" value="CC0"><span>CC0</span></label>
+        <label class="check"><input type="checkbox" value="CC-BY"><span>CC-BY</span></label>
+        <label class="check"><input type="checkbox" value="CC-BY-SA"><span>CC-BY-SA</span></label>
+        <label class="check"><input type="checkbox" value="CC-BY-ND"><span>CC-BY-ND</span></label>
+        <button type="button" class="hint" id="fetch-any-sketchfab">any license</button>
+      </div>
+      <div class="fetch__licenses" id="fetch-licenses" role="group" aria-label="Licenses to include">
+        <label class="check"><input type="checkbox" value="CC0"><span>CC0</span></label>
+        <label class="check"><input type="checkbox" value="CC-BY"><span>CC-BY</span></label>
+        <label class="check"><input type="checkbox" value="CC-BY-SA"><span>CC-BY-SA</span></label>
+        <label class="check"><input type="checkbox" value="CC-BY-ND"><span>CC-BY-ND</span></label>
+        <label class="check"><input type="checkbox" value="CERN-OHL-S v2"><span>CERN-OHL-S v2</span></label>
+        <label class="check"><input type="checkbox" value="GPL 3.0"><span>GPL 3.0</span></label>
+        <label class="check"><input type="checkbox" value="GPL 2.0"><span>GPL 2.0</span></label>
+        <label class="check"><input type="checkbox" value="LGPL"><span>LGPL</span></label>
+        <button type="button" class="hint" id="fetch-any">any license</button>
+      </div>
+
+      <label class="check check--wide" id="fetch-restricted-row" hidden>
+        <input type="checkbox" id="fetch-restricted">
+        <span>Include age-restricted models <span class="fetch__optional">Sketchfab hides them from search</span></span>
+      </label>
+      </div>
+      </details>
+
+      <details class="fetch__section" id="fetch-limits" open>
+      <summary class="fetch__summary">Limit &amp; scan
+        <span class="fetch__summary-note">how much this run reads and keeps</span></summary>
+      <div class="fetch__body">
+      <div class="fetch__limits">
+        <label class="fetch__label" for="fetch-limit">Limit</label>
+        <input id="fetch-limit" class="fetch__number" type="number" value="60" min="1" max="2000" step="1" inputmode="numeric">
+        <span class="fetch__note" id="fetch-limit-note">results to keep (max 2000)</span>
+      </div>
+
+      <div class="fetch__limits">
+        <label class="fetch__label" for="fetch-scan">Scan</label>
+        <input id="fetch-scan" class="fetch__number" type="number" value="0" min="0" max="20000" step="1" inputmode="numeric">
+        <span class="fetch__note">models to examine this run, 0 = auto. Repeat runs skip what they already judged.</span>
+      </div>
+      </div>
+      </details>
+
+      <div class="fetch__actions">
+        <button class="btn btn--primary" type="submit" id="fetch-run">Fetch</button>
+        <button class="btn btn--ghost" type="button" id="fetch-advanced">Advanced command</button>
+        <span class="fetch__note">Runs gently: paced requests, cached thumbnails.</span>
+      </div>
+    </form>
+
+    <div class="palette__advanced" id="command-panel" hidden>
+      <form id="command-form" class="palette__form">
+        <input id="command-input" class="palette__input" type="text" spellcheck="false" autocomplete="off"
+               placeholder='search "planter" --license CC0,CC-BY --max 120'>
+        <button class="btn" type="submit" id="command-run">Run</button>
+      </form>
+      <div class="palette__hints">
+        <button type="button" class="hint" data-cmd="authors">authors</button>
+        <button type="button" class="hint" data-cmd="thumbnails --limit 300">thumbnails</button>
+      </div>
+    </div>
+
+    <pre class="log" id="command-log" hidden></pre>
+  </div>
+</div>
+
+<!-- Authors editor -->
+<div class="overlay" id="authors-panel" hidden>
+  <div class="panel authors" role="dialog" aria-modal="true" aria-labelledby="authors-title">
+    <button class="panel__close" id="authors-close" type="button" aria-label="Close">×</button>
+    <h2 class="panel__title" id="authors-title">authors.txt</h2>
+    <p class="authors__hint">
+      One profile per line: <code>https://www.printables.com/@handle/models</code>,
+      <code>@handle</code> or <code>printables:@handle</code>. Blank lines and lines
+      starting with <code>#</code> are ignored. <strong>Save &amp; scan</strong> applies
+      the filters in <code>filters.json</code>.
+    </p>
+    <textarea id="authors-text" class="authors__text" spellcheck="false" rows="12"
+              aria-label="authors.txt contents"></textarea>
+    <div class="authors__actions">
+      <button class="btn btn--primary" type="button" id="authors-save">Save</button>
+      <button class="btn" type="button" id="authors-scan">Save &amp; scan</button>
+      <span class="authors__status" id="authors-status"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Review modal -->
+<div class="overlay" id="modal" hidden>
+  <div class="panel review" role="dialog" aria-modal="true" aria-labelledby="review-title">
+    <button class="panel__close" id="review-close" type="button" aria-label="Close">×</button>
+    <div class="review__media"><img id="review-img" alt=""></div>
+    <div class="review__body">
+      <h2 id="review-title" class="review__title"></h2>
+      <p class="review__meta" id="review-meta"></p>
+      <div class="review__thumbs-block" id="review-thumbs-block" hidden>
+        <span class="review__label">Thumbnail</span>
+        <div class="review__thumbs" id="review-thumbs"></div>
+      </div>
+      <div class="stars stars--lg" id="review-stars" role="group" aria-label="Your rating"></div>
+      <label class="review__label" for="review-notes">Notes</label>
+      <textarea id="review-notes" class="review__notes" rows="3" maxlength="2000" placeholder="What do you think of this model?"></textarea>
+      <div class="review__actions">
+        <a id="review-link" class="btn btn--ghost" target="_blank" rel="noopener noreferrer">Open on site</a>
+        <span class="spacer"></span>
+        <button class="btn btn--ghost" id="review-cancel" type="button">Cancel</button>
+        <button class="btn btn--primary" id="review-save" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Site login -->
+<div class="overlay" id="login-panel" hidden>
+  <div class="panel login" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <button class="panel__close" id="login-close" type="button" aria-label="Close">×</button>
+    <h2 class="panel__title" id="login-title">Sign in</h2>
+    <p class="login__hint" id="login-hint"></p>
+    <button class="btn btn--primary" id="login-browser" type="button">Open Chrome to sign in</button>
+    <label class="review__label" for="login-cookies" id="login-cookies-label">Or paste the Cookie header from a logged-in request</label>
+    <textarea id="login-cookies" class="login__cookies" rows="4" spellcheck="false"></textarea>
+    <div class="login__actions">
+      <button class="btn" id="login-save" type="button">Save cookies</button>
+      <span class="login__status" id="login-status"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
